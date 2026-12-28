@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace BrowserPicker
@@ -18,7 +19,9 @@ namespace BrowserPicker
             InitializeComponent();
             Site.Text = link.Site;
             Rest.Text = link.Rest;
-            Address.ToolTip = link.Url;
+            Address.ToolTip = new TextBlock { Text = link.Url, TextWrapping = TextWrapping.Wrap, MaxWidth = 600, MaxHeight = 300 };
+            // Leave room for the rest of the window on a small screen
+            Scroller.MaxHeight = Math.Max(150, Math.Min(540, SystemParameters.WorkArea.Height - 160));
             LoadRows();
 
             SourceInitialized += (_, _) => Native.AddShadow(this);
@@ -104,6 +107,9 @@ namespace BrowserPicker
 
         private void OnClose(object sender, RoutedEventArgs e) => Close();
 
-        private void OnHeaderMouseDown(object sender, MouseButtonEventArgs e) => DragMove();
+        private void OnHeaderMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ButtonState == MouseButtonState.Pressed) DragMove(); // it fails if the button is already up again
+        }
     }
 }

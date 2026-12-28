@@ -19,13 +19,10 @@ namespace BrowserPicker
         public static List<(BrowserEntry Entry, bool Visible)> Arrange(IEnumerable<BrowserEntry> entries)
         {
             var saved = new Dictionary<string, (int Position, bool Visible)>();
-            if (File.Exists(FilePath))
+            foreach (string line in ReadLines())
             {
-                foreach (string line in File.ReadAllLines(FilePath))
-                {
-                    string[] parts = line.Split(new[] { '\t' }, 2);
-                    if (parts.Length == 2) saved[parts[1]] = (saved.Count, parts[0] != "hide");
-                }
+                string[] parts = line.Split(new[] { '\t' }, 2);
+                if (parts.Length == 2) saved[parts[1]] = (saved.Count, parts[0] != "hide");
             }
 
             return entries
@@ -33,6 +30,18 @@ namespace BrowserPicker
                 .OrderBy(e => e.Position)
                 .Select(e => (e.Entry, e.Visible))
                 .ToList();
+        }
+
+        private static string[] ReadLines()
+        {
+            try
+            {
+                return File.Exists(FilePath) ? File.ReadAllLines(FilePath) : Array.Empty<string>();
+            }
+            catch (Exception)
+            {
+                return Array.Empty<string>(); // opening the link matters more than the order of the rows
+            }
         }
 
         public static void Save(IEnumerable<(string Id, bool Visible)> rows)

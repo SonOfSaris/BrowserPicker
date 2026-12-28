@@ -18,6 +18,8 @@ namespace BrowserPicker
         public const string Key = "BrowserPicker";
         private const string Name = "Browser Picker";
         private const string Description = "Asks which browser and user to open each link with.";
+        private const string Publisher = "SonOfSaris";
+        private const string Website = "https://github.com/SonOfSaris/BrowserPicker";
         private const string LinkType = "BrowserPickerLink";
         private const string ClientPath = @"Clients\StartMenuInternet\" + Key;
         private const string UninstallPath = @"Microsoft\Windows\CurrentVersion\Uninstall\" + Key;
@@ -28,6 +30,15 @@ namespace BrowserPicker
         private static readonly string StartMenuShortcut =
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name + ".lnk");
         private static readonly string RunningExe = Assembly.GetExecutingAssembly().Location;
+
+        private static readonly bool Windows11 = Environment.OSVersion.Version.Build >= 22000;
+
+        public static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        public static string InstalledVersion => AssemblyName.GetAssemblyName(InstalledExe).Version.ToString(3);
+
+        /// <summary>What the user has to do in Windows settings, as the middle part of a sentence.</summary>
+        public static readonly string DefaultStep =
+            Windows11 ? "press \"Set default\"" : "choose Browser Picker under \"Web browser\"";
 
         private static bool RunningInstalledCopy => RunningExe.Equals(InstalledExe, StringComparison.OrdinalIgnoreCase);
 
@@ -78,18 +89,23 @@ namespace BrowserPicker
             if (!RunningInstalledCopy)
             {
                 Directory.CreateDirectory(InstallFolder);
-                File.Copy(RunningExe, InstalledExe, overwrite: true);
+                CopyProgram(RunningExe, InstalledExe);
             }
             using (RegistryKey software = Registry.CurrentUser.CreateSubKey("Software")) Write(software, InstalledExe);
             Native.CreateShortcut(StartMenuShortcut, InstalledExe, Description);
             NotifyWindows();
         }
 
+        /// <summary>
+        /// A downloaded file is marked as coming from the internet, and a normal copy keeps that mark. Windows would
+        /// then warn on every link, not just once. Writing only the contents leaves the mark behind.
+        /// </summary>
+        private static void CopyProgram(string from, string to) => File.WriteAllBytes(to, File.ReadAllBytes(from));
+
         /// <summary>Opens the page where the user picks the default browser.</summary>
         public static void OpenWindowsSettings()
         {
-            bool windows11 = Environment.OSVersion.Version.Build >= 22000;
-            Process.Start("ms-settings:defaultapps" + (windows11 ? "?registeredAppUser=" + Uri.EscapeDataString(Name) : ""))?.Dispose();
+            Process.Start("ms-settings:defaultapps" + (Windows11 ? "?registeredAppUser=" + Uri.EscapeDataString(Name) : ""))?.Dispose();
         }
 
         /// <summary>Returns false if the user changed their mind.</summary>
@@ -107,12 +123,13 @@ namespace BrowserPicker
             if (Directory.Exists(Settings.Folder)) Directory.Delete(Settings.Folder, recursive: true);
 
             // A running program cannot delete itself, so leave that to a command that waits a moment first.
-            Process.Start(new ProcessStartInfo("cmd.exe",
+            // Everything is run from the Windows folder, so a file with the same name elsewhere is never picked up.
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
                 $"/d /c ping -n 3 127.0.0.1 >nul & del \"{InstalledExe}\" & rmdir \"{InstallFolder}\"")
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,
-                WorkingDirectory = Path.GetTempPath()
+                WorkingDirectory = Environment.SystemDirectory
             })?.Dispose();
 
             if (wasDefault) OpenWindowsSettings();
@@ -142,7 +159,7 @@ namespace BrowserPicker
 
             // The entry in Apps and features
             Set(software, UninstallPath,
-                ("DisplayName", Name), ("DisplayIcon", icon), ("DisplayVersion", "1.0.0"), ("Publisher", Name),
+                ("DisplayName", Name), ("DisplayIcon", icon), ("DisplayVersion", Version), ("Publisher", Publisher), ("URLInfoAbout", Website),
                 ("InstallLocation", Path.GetDirectoryName(exe)), ("UninstallString", $"\"{exe}\" --uninstall"),
                 ("NoModify", 1), ("NoRepair", 1));
         }
