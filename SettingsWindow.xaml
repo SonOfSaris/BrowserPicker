@@ -1,0 +1,44 @@
+<Window x:Class="BrowserPicker.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Browser Picker settings" Icon="app.ico"
+        Width="480" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14"
+        Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}">
+  <StackPanel Margin="24,20">
+
+    <TextBlock Text="Default browser" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock x:Name="Status" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Quiet}" />
+    <StackPanel Orientation="Horizontal" Margin="-3,10,0,0">
+      <Button x:Name="MainButton" Style="{StaticResource Primary}" Margin="0,0,6,0" Click="OnMainButton" />
+      <Button x:Name="UninstallButton" Style="{StaticResource Flat}" Content="Uninstall" Click="OnUninstall" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <TextBlock Text="Browsers and users" FontSize="16" FontWeight="SemiBold" Margin="0,24,0,0" />
+    <TextBlock Text="Untick the ones you do not want to be asked about. The order here is the order in the window."
+               Margin="0,6,0,10" TextWrapping="Wrap" Foreground="{DynamicResource Quiet}" />
+
+    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6">
+      <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl x:Name="List" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="4,6,6,6">
+                <CheckBox IsChecked="{Binding Visible}" VerticalAlignment="Center" Margin="0,0,4,0"
+                          AutomationProperties.Name="{Binding FullName}" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                  <Button Style="{StaticResource Glyph}" Content="&#xE70E;" Tag="-1" Click="OnMove" ToolTip="Move up"
+                          AutomationProperties.Name="{Binding FullName, StringFormat=Move up: {0}}" />
+                  <Button Style="{StaticResource Glyph}" Content="&#xE70D;" Tag="1" Click="OnMove" ToolTip="Move down"
+                          AutomationProperties.Name="{Binding FullName, StringFormat=Move down: {0}}" />
+                </StackPanel>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource BrowserLabel}" />
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+  </StackPanel>
+</Window>
