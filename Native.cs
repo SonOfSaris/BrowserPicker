@@ -6,6 +6,9 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
+// Only load Windows' own libraries, never a file of the same name next to the exe (which may be in Downloads).
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace BrowserPicker
 {
     /// <summary>The few things WPF cannot do by itself.</summary>

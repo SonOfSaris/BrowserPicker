@@ -12,10 +12,22 @@ namespace BrowserPicker
         [STAThread]
         public static void Main(string[] args)
         {
+            try
+            {
+                Run(args);
+            }
+            catch (Exception error)
+            {
+                ShowError(error, args);
+            }
+        }
+
+        private static void Run(string[] args)
+        {
             var app = new Application();
             app.DispatcherUnhandledException += (_, e) =>
             {
-                MessageBox.Show("Something went wrong.\n\n" + e.Exception.Message, "Browser Picker", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowError(e.Exception, args);
                 e.Handled = true;
                 app.Shutdown(1);
             };
@@ -40,5 +52,10 @@ namespace BrowserPicker
             else
                 app.Run(new PickerWindow(link));
         }
+
+        /// <summary>Includes the link, so it is not lost. Ctrl+C copies the text of a message box.</summary>
+        private static void ShowError(Exception error, string[] args) =>
+            MessageBox.Show("Something went wrong.\n\n" + error.Message + (args.Length > 0 ? "\n\n" + args[0] : ""),
+                "Browser Picker", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 }

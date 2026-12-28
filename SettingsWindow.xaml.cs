@@ -14,6 +14,8 @@ namespace BrowserPicker
         public SettingsWindow()
         {
             InitializeComponent();
+            // Leave room for the rest of the window on a small screen
+            Scroller.MaxHeight = Math.Max(150, Math.Min(440, SystemParameters.WorkArea.Height - 340));
             rows = new ObservableCollection<BrowserRow>(
                 Settings.Arrange(BrowserFinder.Find()).Select((r, i) => new BrowserRow(r.Entry, r.Visible, i)));
             foreach (BrowserRow row in rows) row.VisibleChanged += Save;
@@ -31,18 +33,18 @@ namespace BrowserPicker
 
             if (!Registration.IsInstalled)
             {
-                Status.Text = "Not installed yet. Install it, then choose Browser Picker under \"Web browser\" in the Windows settings page that opens.";
+                Status.Text = $"Not installed yet. Install it, then {Registration.DefaultStep} in the Windows settings page that opens.";
                 MainButton.Content = "Install";
             }
             else if (Registration.CanUpdate)
             {
-                Status.Text = "A different version is installed. Update it to this one.";
+                Status.Text = $"Version {Registration.InstalledVersion} is installed. This is version {Registration.Version}.";
                 MainButton.Content = "Update";
             }
             else if (!Registration.IsDefault)
             {
                 Status.Text = $"Installed, but Windows still opens links with {Registration.CurrentDefaultName() ?? "another browser"}. "
-                    + "Choose Browser Picker under \"Web browser\" in Windows settings.";
+                    + $"To change that, {Registration.DefaultStep} in Windows settings.";
                 MainButton.Content = "Open Windows settings";
             }
             else

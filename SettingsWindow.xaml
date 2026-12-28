@@ -19,7 +19,7 @@
                Margin="0,6,0,10" TextWrapping="Wrap" Foreground="{DynamicResource Quiet}" />
 
     <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6">
-      <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
         <ItemsControl x:Name="List" Focusable="False">
           <ItemsControl.ItemTemplate>
             <DataTemplate>

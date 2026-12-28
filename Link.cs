@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace BrowserPicker
 {
@@ -26,24 +28,30 @@ namespace BrowserPicker
         /// <summary>Returns null for anything that is not a web link or an existing local file.</summary>
         public static Link? Parse(string text)
         {
-            text = text.Trim();
-            bool isWeb = text.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                      || text.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-            bool parsed = Uri.TryCreate(text, UriKind.Absolute, out Uri uri);
+            // Browsers drop tabs and line breaks inside an address.
+            text = Regex.Replace(text.Trim(), "[\t\r\n]", "");
 
-            if (isWeb)
+            if (text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                text.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
                 string url = Escape(text);
-                // Browsers accept some addresses that .NET does not. Pass those on instead of losing the link.
-                if (!parsed) return new Link(url, text, "");
-
-                string site = uri.IsDefaultPort ? uri.IdnHost : uri.IdnHost + ":" + uri.Port;
-                string rest = uri.PathAndQuery + uri.Fragment;
-                return new Link(url, site, rest == "/" ? "" : rest);
+                try
+                {
+                    // Browsers read a backslash as a slash, which can change what the host is.
+                    var uri = new Uri(text.Replace('\\', '/'));
+                    string site = uri.HostNameType == UriHostNameType.IPv6 ? "[" + IPAddress.Parse(uri.DnsSafeHost) + "]" : uri.IdnHost;
+                    string rest = uri.PathAndQuery + uri.Fragment;
+                    return new Link(url, uri.IsDefaultPort ? site : site + ":" + uri.Port, rest == "/" ? "" : rest);
+                }
+                catch (Exception)
+                {
+                    // Browsers accept some addresses that .NET does not. Pass those on instead of losing the link.
+                    return new Link(url, text, "");
+                }
             }
 
-            if (parsed && uri.IsFile && File.Exists(uri.LocalPath))
-                return new Link(uri.AbsoluteUri, Path.GetFileName(uri.LocalPath), "");
+            if (Uri.TryCreate(text, UriKind.Absolute, out Uri file) && file.IsFile && File.Exists(file.LocalPath))
+                return new Link(file.AbsoluteUri, Path.GetFileName(file.LocalPath), "");
 
             return null;
         }
